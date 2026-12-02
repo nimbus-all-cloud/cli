@@ -1,0 +1,37 @@
+name: "Slack Workflow Notification"
+description: "Sends a Slack notification for workflow/job status using SLACK_TOKEN or SLACK_WEBHOOK_URL"
+inputs:
+  status:
+    description: "The status of the job or workflow (e.g. success, failure, cancelled)"
+    required: true
+  message:
+    description: "Custom message or summary text to include in the notification"
+    required: false
+    default: ""
+  slack_token:
+    description: "Slack Bot User OAuth Token (xoxb-...)"
+    required: false
+    default: ""
+  slack_channel:
+    description: "Slack channel ID or name (e.g. #deployments or C12345678)"
+    required: false
+    default: ""
+  slack_webhook_url:
+    description: "Optional Slack Incoming Webhook URL (alternative to slack_token)"
+    required: false
+    default: ""
+
+runs:
+  using: "composite"
+  steps:
+    - name: Deliver Slack notification
+      shell: bash
+      env:
+        SLACK_TOKEN: ${{ inputs.slack_token }}
+        SLACK_CHANNEL: ${{ inputs.slack_channel }}
+        SLACK_WEBHOOK_URL: ${{ inputs.slack_webhook_url }}
+        STATUS: ${{ inputs.status }}
+        MESSAGE: ${{ inputs.message }}
+        JOB_NAME: ${{ github.job }}
+      run: |
+        "${GITHUB_ACTION_PATH}/../../../scripts/ci/notify-slack.sh" "${STATUS}" "${MESSAGE}"

@@ -3,15 +3,19 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, "release/**"]
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   cli:
-    name: Build and test CLI
+    name: Build, test, and vet CLI
     runs-on: ubuntu-latest
     env:
       GOPRIVATE: github.com/nimbus-all-cloud/*
@@ -22,8 +26,26 @@ jobs:
           go-version-file: go.mod
           cache-dependency-path: go.sum
       - name: Configure private module access
-        if: env.ORG_TOKEN != ''
         env:
           ORG_TOKEN: ${{ secrets.NIMBUS_ORG_TOKEN }}
-        run: git config --global url."https://x-access-token:${ORG_TOKEN}@github.com/".insteadOf "https://github.com/"
+        run: |
+          if [ -n "${ORG_TOKEN:-}" ]; then
+            git config --global url."https://x-access-token:${ORG_TOKEN}@github.com/".insteadOf "https://github.com/"
+          fi
       - run: make verify
+
+  notify:
+    name: Slack notification
+    needs: cli
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Send Slack notification
+        uses: ./.github/actions/slack-notify
+        with:
+          status: ${{ needs.cli.result }}
+          message: "CLI CI pipeline finished with status: ${{ needs.cli.result }}"
+          slack_token: ${{ secrets.SLACK_TOKEN || vars.SLACK_TOKEN }}
+          slack_channel: ${{ vars.SLACK_CHANNEL || secrets.SLACK_CHANNEL }}
+          slack_webhook_url: ${{ secrets.SLACK_WEBHOOK_URL || vars.SLACK_WEBHOOK_URL }}

@@ -1,0 +1,17 @@
+{
+  "name": "nimbus-cli",
+  "private": true,
+  "version": "1.2.0",
+  "description": "Nimbus CLI — standalone client, proxy, offline bundler, and test runner.",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  },
+  "scripts": {
+    "nx": "nx"
+  },
+  "devDependencies": {
+    "nx": "^24.1.0"
+  }
+}

@@ -1,0 +1,151 @@
+name: Security
+
+on:
+  pull_request:
+  push:
+    branches: [main, "release/**"]
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+  pull-requests: read
+  security-events: write
+
+concurrency:
+  group: security-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secrets:
+    name: Secret history scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Check Gitleaks license availability
+        id: gitleaks_license
+        env:
+          GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}
+        run: |
+          if [ -n "${GITLEAKS_LICENSE:-}" ]; then
+            echo "present=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "present=false" >> "${GITHUB_OUTPUT}"
+          fi
+      - name: Run Gitleaks action
+        if: steps.gitleaks_license.outputs.present == 'true'
+        uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}
+      - name: Run Gitleaks CLI fallback
+        if: steps.gitleaks_license.outputs.present != 'true'
+        run: |
+          set -eu
+          GITLEAKS_VERSION=8.24.2
+          curl -sSL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" -o /tmp/gitleaks.tar.gz
+          tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
+          /tmp/gitleaks git --no-banner --redact .
+
+  dependencies:
+    name: Dependency vulnerability scan
+    runs-on: ubuntu-24.04
+    env:
+      GOPRIVATE: github.com/nimbus-all-cloud/*
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
+      - name: Configure private module access
+        env:
+          ORG_TOKEN: ${{ secrets.NIMBUS_ORG_TOKEN }}
+        run: |
+          if [ -n "${ORG_TOKEN:-}" ]; then
+            git config --global url."https://x-access-token:${ORG_TOKEN}@github.com/".insteadOf "https://github.com/"
+          fi
+      - name: Go vulnerability database
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 ./...
+      - name: Filesystem and configuration scan
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          format: sarif
+          output: trivy-results.sarif
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+          skip-dirs: worktrees,node_modules
+      - name: Upload Trivy SARIF to Code Scanning
+        if: always() && hashFiles('trivy-results.sarif') != '' && (github.event.repository.private == false || vars.GHAS_ENABLED == 'true')
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: trivy-results.sarif
+      - name: Archive Trivy SARIF artifact
+        if: always() && hashFiles('trivy-results.sarif') != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: trivy-sarif
+          path: trivy-results.sarif
+
+  codeql:
+    name: CodeQL (go)
+    runs-on: ubuntu-latest
+    env:
+      GOPRIVATE: github.com/nimbus-all-cloud/*
+    steps:
+      - uses: actions/checkout@v7
+      - name: Configure private module access
+        env:
+          ORG_TOKEN: ${{ secrets.NIMBUS_ORG_TOKEN }}
+        run: |
+          if [ -n "${ORG_TOKEN:-}" ]; then
+            git config --global url."https://x-access-token:${ORG_TOKEN}@github.com/".insteadOf "https://github.com/"
+          fi
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: go
+      - uses: github/codeql-action/autobuild@v4
+      - uses: github/codeql-action/analyze@v4
+        with:
+          output: ../codeql-results
+          upload: ${{ (github.event.repository.private == false || vars.GHAS_ENABLED == 'true') && 'always' || 'never' }}
+      - name: Archive CodeQL SARIF artifact
+        if: always() && github.event.repository.private == true && vars.GHAS_ENABLED != 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: codeql-sarif-go
+          path: ../codeql-results/*.sarif
+          if-no-files-found: ignore
+
+  dependency-review:
+    name: Pull-request dependency review
+    if: github.event_name == 'pull_request' && (github.event.repository.private == false || vars.GHAS_ENABLED == 'true')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/dependency-review-action@v5.0.1
+        with:
+          fail-on-severity: high
+
+  notify:
+    name: Slack notification
+    needs: [secrets, dependencies, codeql]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Send Slack notification
+        uses: ./.github/actions/slack-notify
+        with:
+          status: ${{ contains(needs.*.result, 'failure') && 'failure' || contains(needs.*.result, 'cancelled') && 'cancelled' || 'success' }}
+          message: "CLI Security scan finished. Results: secrets=${{ needs.secrets.result }}, dependencies=${{ needs.dependencies.result }}, codeql=${{ needs.codeql.result }}"
+          slack_token: ${{ secrets.SLACK_TOKEN || vars.SLACK_TOKEN }}
+          slack_channel: ${{ vars.SLACK_CHANNEL || secrets.SLACK_CHANNEL }}
+          slack_webhook_url: ${{ secrets.SLACK_WEBHOOK_URL || vars.SLACK_WEBHOOK_URL }}

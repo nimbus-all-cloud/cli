@@ -1,29 +1,28 @@
 {
   "name": "cli",
-  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "$schema": "node_modules/nx/schemas/project-schema.json",
   "projectType": "application",
-  "sourceRoot": "apps/cli",
-  "implicitDependencies": ["emulator"],
+  "sourceRoot": ".",
   "targets": {
     "build": {
-      "command": "go build ./...",
-      "options": { "cwd": "apps/cli" },
+      "command": "GOPRIVATE=github.com/nimbus-all-cloud/* go build ./...",
       "cache": true
     },
     "test": {
-      "command": "unset NIMBUS_AUTH && go test -count=1 -p 1 -parallel 1 ./...",
-      "options": { "cwd": "apps/cli" },
+      "command": "env -u NIMBUS_AUTH GOPRIVATE=github.com/nimbus-all-cloud/* go test -count=1 -p 1 -parallel 1 ./...",
       "cache": true
     },
     "vet": {
-      "command": "go vet ./...",
-      "options": { "cwd": "apps/cli" },
+      "command": "GOPRIVATE=github.com/nimbus-all-cloud/* go vet ./...",
       "cache": true
     },
     "fmt:check": {
       "command": "test -z \"$(gofmt -l .)\"",
-      "options": { "cwd": "apps/cli" },
       "cache": true
+    },
+    "verify": {
+      "executor": "nx:noop",
+      "dependsOn": ["fmt:check", "vet", "test", "build"]
     }
   }
 }

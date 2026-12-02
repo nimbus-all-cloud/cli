@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schemastore.org/nx-schema.json",
+  "defaultBase": "main",
+  "namedInputs": {
+    "default": ["{projectRoot}/**/*", "sharedGlobals"],
+    "sharedGlobals": [],
+    "production": ["default", "!{projectRoot}/**/*_test.go"]
+  },
+  "targetDefaults": {
+    "build": { "cache": true, "inputs": ["production"] },
+    "test": { "cache": true, "inputs": ["default"] },
+    "vet": { "cache": true, "inputs": ["default"] },
+    "fmt:check": { "cache": true, "inputs": ["default"] }
+  },
+  "tasksRunnerOptions": {
+    "default": { "options": { "cacheDirectory": ".nx/cache", "parallel": 2 } }
+  },
+  "analytics": false
+}

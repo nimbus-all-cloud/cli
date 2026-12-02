@@ -1,0 +1,9 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Historical deterministic proxy credential used only by a unit test"
+regexTarget = "secret"
+regexes = [
+  '''^nim_internal_test_0123456789abcdef0123456789abcdef$''',
+]

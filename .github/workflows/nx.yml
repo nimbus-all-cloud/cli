@@ -1,0 +1,64 @@
+name: Nx pipeline
+
+on:
+  pull_request:
+  push:
+    branches: [main, "release/**"]
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: nx-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: nx run cli:verify
+    runs-on: ubuntu-latest
+    env:
+      GOPRIVATE: github.com/nimbus-all-cloud/*
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - uses: nrwl/nx-set-shas@v5
+        with:
+          main-branch-name: main
+      - name: Configure private module access
+        env:
+          ORG_TOKEN: ${{ secrets.NIMBUS_ORG_TOKEN }}
+        run: |
+          if [ -n "${ORG_TOKEN:-}" ]; then
+            git config --global url."https://x-access-token:${ORG_TOKEN}@github.com/".insteadOf "https://github.com/"
+          fi
+      - run: npm ci --no-audit --no-fund
+      - run: npx nx run cli:verify
+      - run: npx nx affected -t test build
+
+  notify:
+    name: Slack notification
+    needs: verify
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Send Slack notification
+        uses: ./.github/actions/slack-notify
+        with:
+          status: ${{ needs.verify.result }}
+          message: "CLI Nx pipeline finished with status: ${{ needs.verify.result }}"
+          slack_token: ${{ secrets.SLACK_TOKEN || vars.SLACK_TOKEN }}
+          slack_channel: ${{ vars.SLACK_CHANNEL || secrets.SLACK_CHANNEL }}
+          slack_webhook_url: ${{ secrets.SLACK_WEBHOOK_URL || vars.SLACK_WEBHOOK_URL }}

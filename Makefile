@@ -4,7 +4,7 @@ GOPRIVATE ?= github.com/nimbus-all-cloud/*
 VERSION   ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS   := -s -w -X github.com/nimbus-all-cloud/emulator/pkg/version.Current=$(VERSION)
 
-.PHONY: help build test vet fmt-check install verify clean
+.PHONY: help setup build test vet fmt-check install nx-verify verify clean
 
 help:
 	@echo "Nimbus CLI targets:"
@@ -15,6 +15,9 @@ help:
 	@echo "  install    Install nimbus into GOPATH/bin"
 	@echo "  verify     Run fmt-check, vet, test, and build"
 	@echo "  clean      Remove built binaries"
+
+setup:
+	npm ci --no-audit --no-fund
 
 build:
 	GOPRIVATE=$(GOPRIVATE) go build -trimpath -ldflags="$(LDFLAGS)" -o nimbus ./cmd/nimbus
@@ -30,6 +33,9 @@ fmt-check:
 
 install:
 	GOPRIVATE=$(GOPRIVATE) go install -trimpath -ldflags="$(LDFLAGS)" ./cmd/nimbus
+
+nx-verify:
+	npx nx run cli:verify
 
 verify:
 	@bash scripts/verify.sh
