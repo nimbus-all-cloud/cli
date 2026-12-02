@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cli:
+    name: Build and test CLI
+    runs-on: ubuntu-latest
+    env:
+      GOPRIVATE: github.com/nimbus-all-cloud/*
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
+      - name: Configure private module access
+        if: env.ORG_TOKEN != ''
+        env:
+          ORG_TOKEN: ${{ secrets.NIMBUS_ORG_TOKEN }}
+        run: git config --global url."https://x-access-token:${ORG_TOKEN}@github.com/".insteadOf "https://github.com/"
+      - run: make verify

@@ -1,0 +1,45 @@
+name: Feature request
+description: Propose a cloud operation, testing workflow, or platform capability.
+title: "[Feature]: "
+labels: [enhancement, needs-triage]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - AWS emulation
+        - Azure emulation
+        - GCP emulation
+        - Terraform, Terratest, or Terragrunt
+        - Dashboard
+        - Identity and governance
+        - Kubernetes and deployment
+        - Extensibility
+        - Documentation
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem to solve
+      description: Describe the user outcome rather than only the proposed API.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Compatibility evidence
+      description: Link the relevant official cloud API/provider documentation and describe the operations needed.
+  - type: checkboxes
+    id: contribution
+    attributes:
+      label: Contribution
+      options:
+        - label: I am willing to help implement or test this feature.

@@ -1,0 +1,93 @@
+name: Beta feedback
+description: Share a sanitized end-to-end experience from an approved Nimbus beta workflow.
+title: "[Beta]: "
+labels: [needs-triage]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Do not include credentials, tokens, cookies, complete Terraform state,
+        customer data, or vulnerability details. Use SECURITY.md for sensitive
+        reports.
+  - type: input
+    id: image
+    attributes:
+      label: Nimbus version and immutable image digest
+      description: Include both when available.
+      placeholder: 1.0.1-beta.1 / ghcr.io/nimbus-emulator/emulator@sha256:...
+    validations:
+      required: true
+  - type: dropdown
+    id: provider
+    attributes:
+      label: Primary provider
+      options:
+        - AWS
+        - Azure
+        - GCP
+        - Multi-cloud
+        - No provider call (dashboard or deployment only)
+    validations:
+      required: true
+  - type: dropdown
+    id: workflow
+    attributes:
+      label: Workflow evaluated
+      options:
+        - Dashboard resource lifecycle
+        - SDK or CLI through nimbus proxy
+        - Terraform module validation
+        - Terratest
+        - Terragrunt
+        - CI pipeline
+        - Helm, Kubernetes, or operator
+        - Authentication, workspaces, or governance
+        - Other supported workflow
+    validations:
+      required: true
+  - type: dropdown
+    id: runtime
+    attributes:
+      label: Runtime
+      options:
+        - Docker Compose with SQLite
+        - Docker Compose with PostgreSQL
+        - Docker run
+        - Kubernetes or Helm
+        - Operator-managed deployment
+        - In-process/Terratest helper
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: What were you trying to validate?
+      description: Describe the user outcome and supported service/resource area.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What happened?
+      description: Include a sanitized expected versus actual outcome and any workaround.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal sanitized reproduction or evidence
+      description: Include commands, request IDs, or JUnit/SARIF summary where useful.
+      render: shell
+  - type: textarea
+    id: improvement
+    attributes:
+      label: What would make this workflow more useful?
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Safety checks
+      options:
+        - label: I removed credentials, tokens, cookies, private state, and customer data.
+          required: true
+        - label: I used a non-production or otherwise disposable Nimbus deployment.
+          required: true

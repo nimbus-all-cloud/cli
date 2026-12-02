@@ -1,0 +1,59 @@
+name: Bug report
+description: Report reproducible Nimbus behavior that differs from the documented contract.
+title: "[Bug]: "
+labels: [bug, needs-triage]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Do not include credentials, private Terraform state, customer traffic,
+        or vulnerability details. Report security issues through SECURITY.md.
+  - type: input
+    id: version
+    attributes:
+      label: Nimbus version or image digest
+      placeholder: 1.0.1 or ghcr.io/nimbus-emulator/emulator@sha256:...
+    validations:
+      required: true
+  - type: dropdown
+    id: runtime
+    attributes:
+      label: Runtime
+      options:
+        - Docker Compose with SQLite
+        - Docker Compose with PostgreSQL
+        - Docker run
+        - Kubernetes or Helm
+        - In-process/Terratest helper
+        - Source build
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction
+      description: Include commands, sanitized request bodies, and the smallest relevant configuration.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior and sanitized logs
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Safety checks
+      options:
+        - label: I removed secrets, private state, and customer data.
+          required: true
+        - label: I searched existing issues and the supported-services documentation.
+          required: true

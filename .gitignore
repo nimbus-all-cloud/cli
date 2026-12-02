@@ -1,0 +1,16 @@
+node_modules/
+dist/
+data/
+coverage/
+*.db
+*.db-shm
+*.db-wal
+*.out
+*.log
+.DS_Store
+.env
+.env.*
+!.env.example
+/nimbus
+/nimbus-server
+/terraform-provider-nimbus

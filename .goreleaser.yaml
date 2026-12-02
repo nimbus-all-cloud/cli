@@ -1,0 +1,32 @@
+version: 2
+
+project_name: nimbus
+
+builds:
+  - id: nimbus
+    main: ./cmd/nimbus
+    binary: nimbus
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w -X github.com/nimbus-all-cloud/emulator/pkg/version.Current={{.Version}}
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+      - darwin
+    goarch:
+      - amd64
+      - arm64
+
+archives:
+  - id: nimbus
+    format: tar.gz
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - README.md
+      - LICENSE*
+
+checksum:
+  name_template: "{{ .ProjectName }}_{{ .Version }}_SHA256SUMS.txt"
+  algorithm: sha256

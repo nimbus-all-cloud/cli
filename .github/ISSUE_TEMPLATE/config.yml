@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Beta program and feedback scope
+    url: https://github.com/nimbus-emulator/nimbus/blob/master/docs/beta-program.md
+    about: Read beta entry criteria, evidence requirements, and triage scope.
+  - name: Security vulnerability
+    url: https://github.com/nimbus-emulator/nimbus/security/advisories/new
+    about: Report vulnerabilities privately; never open a public issue.
+  - name: Support and security policy
+    url: https://github.com/nimbus-emulator/nimbus/blob/master/SECURITY.md
+    about: Read supported reporting and support boundaries.

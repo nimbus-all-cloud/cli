@@ -1,0 +1,80 @@
+name: Compatibility report
+description: Report a reproducible difference for a documented, supported Nimbus cloud operation.
+title: "[Compatibility]: "
+labels: [bug, needs-triage]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Use this form only for a supported provider operation. Do not attach
+        credentials, customer state, private module source, production traffic,
+        or vulnerability details.
+  - type: input
+    id: image
+    attributes:
+      label: Nimbus version and immutable image digest
+      placeholder: 1.0.1 / ghcr.io/nimbus-emulator/emulator@sha256:...
+    validations:
+      required: true
+  - type: dropdown
+    id: provider
+    attributes:
+      label: Provider
+      options:
+        - AWS
+        - Azure
+        - GCP
+    validations:
+      required: true
+  - type: input
+    id: service_operation
+    attributes:
+      label: Service, resource, and operation
+      placeholder: AWS S3 / bucket / CreateBucket
+    validations:
+      required: true
+  - type: dropdown
+    id: client
+    attributes:
+      label: Client or integration
+      options:
+        - Official CLI
+        - Official SDK
+        - Terraform
+        - Terratest
+        - Terragrunt
+        - Dashboard
+        - Raw HTTP or gRPC
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: official_contract
+    attributes:
+      label: Expected official behavior
+      description: Link the applicable official provider/API documentation and summarize the relevant contract.
+    validations:
+      required: true
+  - type: textarea
+    id: actual_behavior
+    attributes:
+      label: Nimbus actual behavior and sanitized evidence
+      description: Include status/error shape, request ID, and the smallest safe excerpt.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal sanitized reproduction
+      render: shell
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Safety and scope checks
+      options:
+        - label: I verified that this is listed as a supported Nimbus service/operation.
+          required: true
+        - label: I removed credentials, tokens, private Terraform state, and customer data.
+          required: true

@@ -1,0 +1,29 @@
+{
+  "name": "cli",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "sourceRoot": "apps/cli",
+  "implicitDependencies": ["emulator"],
+  "targets": {
+    "build": {
+      "command": "go build ./...",
+      "options": { "cwd": "apps/cli" },
+      "cache": true
+    },
+    "test": {
+      "command": "unset NIMBUS_AUTH && go test -count=1 -p 1 -parallel 1 ./...",
+      "options": { "cwd": "apps/cli" },
+      "cache": true
+    },
+    "vet": {
+      "command": "go vet ./...",
+      "options": { "cwd": "apps/cli" },
+      "cache": true
+    },
+    "fmt:check": {
+      "command": "test -z \"$(gofmt -l .)\"",
+      "options": { "cwd": "apps/cli" },
+      "cache": true
+    }
+  }
+}
