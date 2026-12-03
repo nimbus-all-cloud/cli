@@ -28,7 +28,7 @@ jobs:
           if [ -n "${ORG_TOKEN:-}" ]; then
             git config --global url."https://x-access-token:${ORG_TOKEN}@github.com/".insteadOf "https://github.com/"
           fi
-      - uses: goreleaser/goreleaser-action@v6
+      - uses: goreleaser/goreleaser-action@v7
         with:
           version: ~> v2
           args: release --clean
